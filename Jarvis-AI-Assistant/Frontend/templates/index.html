@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis — Voice Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- External CSS connection -->
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body data-state="idle">
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar glass">
+      <div class="brand">
+        <span class="brand-dot" id="statusDot"></span>
+        <div>
+          <h1 class="brand-title">JARVIS</h1>
+          <p class="brand-sub" id="connectionStatus">Connecting to main.py...</p>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <!-- Mic Source Toggle -->
+        <button type="button" class="pill-btn" id="micEngineBtn" title="Switch between Browser Speech API and Python SpeechRecognition">
+          <span class="pill-label">Mic:</span>
+          <span id="micEngineLabel">Browser</span>
+        </button>
+
+        <!-- Always-On Wake Word Toggle -->
+        <button type="button" class="pill-btn active" id="wakeWordBtn" aria-pressed="true" title="Stay continuously on standby and only activate when you say Jarvis">
+          <span class="toggle-indicator"></span>
+          <span id="wakeWordLabel">Wake: "Jarvis"</span>
+        </button>
+
+        <!-- Neural Voice Selector (Edge-TTS) -->
+        <select class="pill-select" id="voiceSelect" aria-label="Choose Jarvis voice" title="Microsoft Edge-TTS neural voice">
+          <option value="en-GB-RyanNeural">Ryan (UK · Jarvis)</option>
+          <option value="en-GB-ThomasNeural">Thomas (UK · Deep)</option>
+          <option value="en-IN-PrabhatNeural">Prabhat (IN · Male)</option>
+          <option value="en-IN-NeerjaNeural">Neerja (IN · Female)</option>
+          <option value="en-US-AndrewMultilingualNeural">Andrew (US · Warm)</option>
+          <option value="en-US-AriaNeural">Aria (US · Female)</option>
+          <option value="browser">Browser Default (Old)</option>
+        </select>
+
+        <!-- Voice Output Toggle -->
+        <button type="button" class="pill-btn active" id="ttsBtn" aria-pressed="true" title="Toggle spoken responses">
+          <span class="toggle-indicator"></span>
+          <span id="ttsLabel">Voice On</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Primary Voice Stage -->
+      <section class="voice-stage glass" aria-label="Voice Assistant Stage">
+        <div class="state-badge" id="stateBadge">READY TO LISTEN</div>
+
+        <!-- Central Interactive Mic Orb (Never focuses text input!) -->
+        <div class="orb-wrap">
+          <div class="orb-ring ring-outer" aria-hidden="true"></div>
+          <div class="orb-ring ring-mid" aria-hidden="true"></div>
+          <button
+            type="button"
+            class="mic-orb"
+            id="micOrb"
+            aria-label="Start speaking to Jarvis"
+          >
+            <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            <div class="waveform" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </button>
+        </div>
+
+        <p class="orb-hint" id="orbHint">Click the orb once to start continuous standby — then just say "Jarvis"</p>
+
+        <!-- Live Heard / Spoken Transcript Readout -->
+        <div class="live-caption">
+          <div class="caption-block">
+            <span class="caption-tag">YOU SAID</span>
+            <p class="caption-text muted" id="heardText">Waiting for voice input...</p>
+          </div>
+          <div class="caption-divider"></div>
+          <div class="caption-block">
+            <span class="caption-tag">JARVIS</span>
+            <p class="caption-text" id="replyText">Hello Sir. Tap the microphone to speak, and I will listen and act right away.</p>
+          </div>
+        </div>
+
+        <!-- Optional One-Tap Voice Commands -->
+        <div class="quick-chips" role="group" aria-label="Quick commands">
+          <button type="button" class="chip" data-cmd="open youtube">Open YouTube</button>
+          <button type="button" class="chip" data-cmd="open github">Open GitHub</button>
+          <button type="button" class="chip" data-cmd="open chatgpt">Open ChatGPT</button>
+          <button type="button" class="chip" data-cmd="open gmail">Open Gmail</button>
+          <button type="button" class="chip" data-cmd="news about technology">Tech News</button>
+        </div>
+      </section>
+
+      <!-- Side Panel: Activity History & Quick Launch -->
+      <aside class="side-panel">
+        <section class="panel-card glass history-card">
+          <div class="card-header">
+            <h2>Activity Log</h2>
+            <button type="button" class="text-btn" id="clearLogBtn">Clear</button>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="empty-history">Your spoken commands and responses will appear here.</div>
+          </div>
+        </section>
+
+        <section class="panel-card glass launch-card">
+          <div class="card-header">
+            <h2>Quick Launch</h2>
+            <span class="count-pill" id="siteCountPill">main.py</span>
+          </div>
+          <div class="launch-grid">
+            <button type="button" class="launch-tile" data-cmd="open google">Google</button>
+            <button type="button" class="launch-tile" data-cmd="open whatsapp">WhatsApp</button>
+            <button type="button" class="launch-tile" data-cmd="open spotify">Spotify</button>
+            <button type="button" class="launch-tile" data-cmd="open notion">Notion</button>
+            <button type="button" class="launch-tile" data-cmd="open colab">Colab</button>
+            <button type="button" class="launch-tile" data-cmd="open leetcode">LeetCode</button>
+            <button type="button" class="launch-tile" data-cmd="open drive">Drive</button>
+            <button type="button" class="launch-tile" data-cmd="open gemini">Gemini</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Secondary Manual Input (Never triggered by the Mic Orb) -->
+    <form class="command-bar glass" id="textForm" autocomplete="off">
+      <input
+        type="text"
+        id="textInput"
+        placeholder="Optional: type a command if you prefer not to speak..."
+        aria-label="Type a command"
+      />
+      <button type="submit" class="send-btn" id="sendBtn">Run</button>
+    </form>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
